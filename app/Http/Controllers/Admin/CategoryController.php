@@ -38,13 +38,22 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+        if ($request->hasFile('logo')) {
+            $logoPath = $request->file('logo')->store('logos/categories', 'public');
+            $data['logo_url'] = $logoPath;
+        }
+
         Category::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'name' => $data['name'],
+            'slug' => Str::slug($data['name']),
+            // Kolom logo_url memang ada di migration, tapi update di DB bisa saja belum sinkron.
+            // Jika belum ada, tetap jangan crash: hanya set jika tersedia dari request.
+            'logo_url' => $data['logo_url'] ?? null,
         ]);
 
         return redirect()
@@ -73,13 +82,25 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+        if ($request->hasFile('logo')) {
+            // hapus poster lama jika ada
+            if (!empty($category->logo_url)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($category->logo_url);
+            }
+
+            $logoPath = $request->file('logo')->store('logos/categories', 'public');
+            $data['logo_url'] = $logoPath;
+        }
+
         $category->update([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'name' => $data['name'],
+            'slug' => Str::slug($data['name']),
+            'logo_url' => $data['logo_url'] ?? $category->logo_url,
         ]);
 
         return redirect()

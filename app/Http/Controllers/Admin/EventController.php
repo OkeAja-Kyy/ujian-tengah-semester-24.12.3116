@@ -32,7 +32,6 @@ class EventController extends Controller
      */
     public function store(Request $request)
     {
-        // Menerapkan validasi data request dari pengguna
         $data = $request->validate([
             'category_id' => 'required',
             'title' => 'required|string|max:255',
@@ -40,10 +39,15 @@ class EventController extends Controller
             'date' => 'required|date',
             'location' => 'required|string|max:255',
             'price' => 'required|numeric',
-            'stock' => 'required|numeric'
+            'stock' => 'required|numeric',
+            'poster' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        // Menyimpan data yang telah divalidasi ke dalam tabel menggunakan Model
+        if ($request->hasFile('poster')) {
+            $posterPath = $request->file('poster')->store('posters', 'public');
+            $data['poster_path'] = $posterPath;
+        }
+
         \App\Models\Event::create($data);
 
         return redirect()->route('admin.events.index')->with('success', 'Data Event berhasil ditambahkan.');
@@ -78,12 +82,24 @@ class EventController extends Controller
             'date' => 'required|date',
             'location' => 'required|string|max:255',
             'price' => 'required|numeric',
-            'stock' => 'required|numeric'
+            'stock' => 'required|numeric',
+            'poster' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
-    
+
+        // Jika ada poster baru, simpan dan (opsional) hapus poster lama
+        if ($request->hasFile('poster')) {
+            // hapus poster lama jika ada
+            if ($event->poster_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($event->poster_path);
+            }
+
+            $posterPath = $request->file('poster')->store('posters', 'public');
+            $data['poster_path'] = $posterPath;
+        }
+
         $event->update($data);
-    
-        return redirect()->route('admin.events.index')->with('success', 'Rincian data event berhasil diperbarui.');    
+
+        return redirect()->route('admin.events.index')->with('success', 'Rincian data event berhasil diperbarui.');
     }
 
     /**

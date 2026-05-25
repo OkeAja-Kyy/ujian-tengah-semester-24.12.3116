@@ -49,7 +49,7 @@
                         <td class="px-8 py-6 font-bold text-slate-400">{{ $index + 1 }}</td>
                         <td class="px-8 py-6">
                             @if(!empty($category->logo_url))
-                                <img src="{{ $category->logo_url }}" alt="{{ $category->name }}" class="w-16 h-20 rounded-xl object-cover shadow-sm">
+<img src="{{ str_starts_with($category->logo_url, 'http') ? $category->logo_url : asset('storage/' . $category->logo_url) }}" alt="{{ $category->name }}" class="w-16 h-20 rounded-xl object-cover shadow-sm">
                             @else
                                 <span class="text-slate-400">-</span>
                             @endif
